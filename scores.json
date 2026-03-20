@@ -1,0 +1,47 @@
+[
+  {
+    "userId": 200009381,
+    "username": "haibl",
+    "firstName": "Vasily",
+    "lastName": "Glazov",
+    "score": 26,
+    "mushrooms": 15,
+    "timestamp": 1773975117314
+  },
+  {
+    "userId": 56592657,
+    "username": "kuk1337",
+    "firstName": "Mikhail",
+    "lastName": "K",
+    "score": 17,
+    "mushrooms": 6,
+    "timestamp": 1773951252950
+  },
+  {
+    "userId": 25137457,
+    "username": "gnus78",
+    "firstName": "Sirozha",
+    "lastName": "",
+    "score": 17,
+    "mushrooms": 3,
+    "timestamp": 1773979620176
+  },
+  {
+    "userId": 136185276,
+    "username": "ShkafUstinov",
+    "firstName": "Константин",
+    "lastName": "Устинович",
+    "score": 8,
+    "mushrooms": 3,
+    "timestamp": 1773977140974
+  },
+  {
+    "userId": 44577822,
+    "username": "mrpushisty",
+    "firstName": "хахатуль мадан",
+    "lastName": "",
+    "score": 1,
+    "mushrooms": 1,
+    "timestamp": 1773959377133
+  }
+]

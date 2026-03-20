@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#ff00ff">
+    <link rel="manifest" href="/manifest.json">
+    <title>Flappy Semen - Telegram</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(255, 0, 255, 0.5);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            position: relative;
+            z-index: 1;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .start-screen, .game-over-screen, .tutorial-screen {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            pointer-events: auto;
+            border: 3px solid #ff00ff;
+            box-shadow: 0 0 30px #ff00ff;
+            max-width: 600px;
+            position: relative;
+            z-index: 20;
+        }
+
+        h1 {
+            color: #ff00ff;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px #ff00ff;
+            margin-bottom: 15px;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .subtitle {
+            color: #00ffff;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin: 10px;
+            position: relative;
+            z-index: 100;
+            pointer-events: auto;
+        }
+
+        .btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px #ff00ff;
+        }
+
+        .tutorial-step {
+            color: white;
+            margin: 15px 0;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-align: left;
+        }
+
+        .tutorial-icon {
+            font-size: 2em;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 1.8em;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+
+        .mushroom-counter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.4em;
+            color: #ff4444;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .level-display {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            font-size: 1em;
+            color: #ffff00;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+
+        .trip-meter {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 30px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid #fff;
+            z-index: 100;
+        }
+
+        .trip-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff00ff, #00ffff, #ffff00);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .trip-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 0.9em;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .sound-toggle {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.6);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.5em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .sound-toggle:hover {
+            transform: scale(1.1);
+            background: rgba(255,0,255,0.6);
+        }
+
+        .sound-toggle.muted {
+            opacity: 0.5;
+        }
+
+        .highscore-display {
+            position: absolute;
+            top: 100px;
+            left: 20px;
+            font-size: 1.2em;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+
+        .win-screen {
+            background: linear-gradient(135deg, #1a0033 0%, #330066 50%, #660099 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            pointer-events: auto;
+            border: 5px solid #ffd700;
+            box-shadow: 0 0 50px #ff00ff;
+            animation: rainbow 2s linear infinite;
+        }
+
+        @keyframes rainbow {
+            0% { box-shadow: 0 0 50px #ff0000; }
+            20% { box-shadow: 0 0 50px #ffff00; }
+            40% { box-shadow: 0 0 50px #00ff00; }
+            60% { box-shadow: 0 0 50px #00ffff; }
+            80% { box-shadow: 0 0 50px #0000ff; }
+            100% { box-shadow: 0 0 50px #ff0000; }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #tripOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            mix-blend-mode: screen;
+            opacity: 0;
+        }
+
+        .hint-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            pointer-events: none;
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .final-score {
+            color: #ffff00;
+            font-size: 1.4em;
+            margin: 15px 0;
+        }
+
+        .trip-level {
+            color: #ff00ff;
+            font-size: 1.1em;
+            margin: 8px 0;
+        }
+
+        .difficulty-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .easy { background: #44ff44; color: black; }
+        .medium { background: #ffff00; color: black; }
+        .hard { background: #ff4444; color: white; }
+        .insane { background: #ff00ff; color: white; }
+
+        /* ===== TELEGRAM MINI APP STYLES ===== */
+        .leaderboard-btn { position: absolute; top: 60px; right: 20px; background: linear-gradient(45deg, #ffcc00, #ff9900); border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 0.9em; font-weight: bold; box-shadow: 0 2px 10px rgba(0,0,0,0.3); transition: transform 0.2s; z-index: 100; color: #000; }
+        .leaderboard-btn:hover { transform: scale(1.05); }
+        .leaderboard-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: flex; flex-direction: column; align-items: center; padding: 20px; z-index: 200; overflow-y: auto; }
+        .leaderboard-title { color: #ffd700; font-size: 1.8em; margin: 20px 0; text-align: center; text-shadow: 0 0 20px #ffd700; }
+        .leaderboard-list { width: 100%; max-width: 500px; }
+        .leaderboard-row { display: flex; align-items: center; padding: 12px; margin: 8px 0; background: rgba(255,255,255,0.1); border-radius: 12px; transition: all 0.2s; }
+        .leaderboard-row:hover { transform: scale(1.02); }
+        .leaderboard-row.top1 { background: linear-gradient(90deg, rgba(255,215,0,0.4), rgba(255,215,0,0.1)); border: 2px solid gold; }
+        .leaderboard-row.top2 { background: linear-gradient(90deg, rgba(192,192,192,0.4), rgba(192,192,192,0.1)); border: 2px solid silver; }
+        .leaderboard-row.top3 { background: linear-gradient(90deg, rgba(205,127,50,0.4), rgba(205,127,50,0.1)); border: 2px solid #cd7f32; }
+        .leaderboard-row.you { background: linear-gradient(90deg, rgba(0,136,204,0.4), rgba(0,136,204,0.1)); border: 2px solid #0088cc; }
+        .rank-number { font-size: 1.5em; font-weight: bold; width: 40px; text-align: center; }
+        .rank-number.gold { color: #ffd700; text-shadow: 0 0 10px #ffd700; }
+        .rank-number.silver { color: #c0c0c0; text-shadow: 0 0 10px #c0c0c0; }
+        .rank-number.bronze { color: #cd7f32; text-shadow: 0 0 10px #cd7f32; }
+        .player-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(45deg, #ff00ff, #00ffff); display: flex; align-items: center; justify-content: center; font-size: 1.2em; margin: 0 12px; }
+        .player-info { flex: 1; text-align: left; }
+        .player-name { color: #fff; font-weight: bold; font-size: 1em; }
+        .player-score { color: #ffd700; font-size: 1.1em; font-weight: bold; }
+        .tg-btn { background: linear-gradient(45deg, #0088cc, #00a8e8); border: none; padding: 12px 25px; font-size: 1em; color: white; border-radius: 25px; cursor: pointer; margin: 10px; font-weight: bold; }
+        .close-btn { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.2); border: none; color: white; font-size: 1.5em; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+        .tg-user-info { position: absolute; top: 60px; left: 20px; display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.5); padding: 8px 15px; border-radius: 25px; color: white; font-size: 0.9em; }
+        .tg-avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(45deg, #ff00ff, #00ffff); display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <canvas id="tripOverlay" width="800" height="600"></canvas>
+        
+        <div class="score-display hidden" id="scoreDisplay">Очки: 0</div>
+        <div class="level-display hidden" id="levelDisplay">Уровень: Лёгкий</div>
+        <div class="mushroom-counter hidden" id="mushroomCounter">
+            <span>🍄</span> <span id="mushroomCount">0</span>
+        </div>
+        <div class="trip-meter hidden" id="tripMeter">
+            <div class="trip-bar" id="tripBar"></div>
+            <div class="trip-label">УРОВЕНЬ ТРИПА</div>
+        </div>
+        <div class="sound-toggle hidden" id="soundToggle" onclick="toggleSound()">🔊</div>
+        <div class="highscore-display hidden" id="highscoreDisplay">🏆 Рекорд: 0</div>
+        <button class="leaderboard-btn hidden" id="leaderboardBtn" onclick="showLeaderboard()">🏆 Топ</button>
+        <div class="tg-user-info hidden" id="tgUserInfo"><div class="tg-avatar">👤</div><span id="tgUserName">Игрок</span></div>
+        
+        <!-- Таблица лидеров -->
+        <div class="leaderboard-modal hidden" id="leaderboardModal">
+            <button class="close-btn" onclick="hideLeaderboard()">×</button>
+            <h2 class="leaderboard-title">🏆 Таблица лидеров 🏆</h2>
+            <div id="leaderboardContent" class="leaderboard-list"></div>
+            <div style="margin-top: 20px; text-align: center;">
+                <button class="tg-btn" onclick="shareResult()">📤 Поделиться</button>
+                <button class="tg-btn" onclick="inviteFriend()">👥 Пригласить друга</button>
+            </div>
+        </div>
+        
+        <div class="hint-overlay hidden" id="hintOverlay">👆 ЖМИ ПРОБЕЛ ЧТОБЫ ЛЕТЕТЬ!</div>
+        
+        <!-- Стартовый экран -->
+        <div class="ui-overlay" id="startScreen">
+            <div class="start-screen">
+                <h1>🌀 Flappy Semen 🌀</h1>
+                <p class="subtitle">Помоги Семёну собрать мухоморы!</p>
+                <button class="btn" onclick="showTutorial()">Как играть?</button>
+                <button class="btn" onclick="startGame()">Играть!</button>
+            </div>
+        </div>
+
+        <!-- Обучение -->
+        <div class="ui-overlay hidden" id="tutorialScreen">
+            <div class="tutorial-screen">
+                <h1>📖 Как играть</h1>
+                <div class="tutorial-step">
+                    <span class="tutorial-icon">⌨️</span>
+                    <div>
+                        <strong>Жми ПРОБЕЛ</strong> (или тапай/кликай)<br>
+                        Чтобы Семён летел вверх
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <span class="tutorial-icon">👆</span>
+                    <div>
+                        <strong>Зажми экран</strong> (долгий тап)<br>
+                        Семён будет медленно взлетать, отпусти - падает
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <span class="tutorial-icon">🌿</span>
+                    <div>
+                        <strong>Пролетай между трубами</strong><br>
+                        Не врезайся - иначе проиграешь
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <span class="tutorial-icon">🍄</span>
+                    <div>
+                        <strong>Собирай мухоморы</strong><br>
+                        Они дают очки и... особые эффекты ✨
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <span class="tutorial-icon">⚡</span>
+                    <div>
+                        <strong>С каждым очком игра сложнее</strong><br>
+                        Но в начале всё просто!
+                    </div>
+                </div>
+                <button class="btn" onclick="startGame()">Понятно! Поехали!</button>
+            </div>
+        </div>
+        
+        <!-- Game Over -->
+        <div class="ui-overlay hidden" id="gameOverScreen">
+            <div class="game-over-screen">
+                <h1>💀 GAME OVER 💀</h1>
+                <p class="final-score">Очки: <span id="finalScore">0</span></p>
+                <p class="trip-level">Рекорд: <span id="finalHighScore">0</span></p>
+                <p class="trip-level">Мухоморов: <span id="finalMushrooms">0</span></p>
+                <p class="trip-level" id="tripStatus">Трезвый</p>
+                <span class="difficulty-badge" id="finalDifficulty">Лёгкий</span>
+                <br><br>
+                <button class="btn" onclick="restartGame()">Ещё раз!</button>
+            </div>
+        </div>
+        
+        <!-- Экран победы -->
+        <div class="ui-overlay hidden" id="winScreen">
+            <div class="win-screen">
+                <h1>🏆 ПОБЕДА! 🏆</h1>
+                <p class="subtitle">Ты достиг 1024 очков!</p>
+                <p class="trip-level" id="winMushrooms">Мухоморов съедено: 0</p>
+                <p class="trip-level" id="winTime">Время: 0:00</p>
+                <br>
+                <button class="btn" onclick="continueEndless()">Продолжить бесконечно</button>
+                <button class="btn" onclick="restartGame()">Начать заново</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ TELEGRAM WEBAPP ============
+        let tg = window.Telegram?.WebApp;
+        let tgUser = null;
+        
+        if (tg) {
+            tg.expand();
+            tg.ready();
+            tgUser = tg.initDataUnsafe?.user;
+            
+            if (tgUser) {
+                document.getElementById('tgUserName').textContent = tgUser.first_name || 'Игрок';
+                document.getElementById('tgUserInfo').classList.remove('hidden');
+            }
+        }
+        
+        // ============ LEADERBOARD SYSTEM ============
+        let leaderboardData = [];
+        let currentUserRank = null;
+        
+        async function loadLeaderboard() {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 сек таймаут
+                
+                const response = await fetch('/api/leaderboard', { signal: controller.signal });
+                clearTimeout(timeoutId);
+                
+                const data = await response.json();
+                leaderboardData = data.top;
+                renderLeaderboard();
+            } catch (e) {
+                console.log('Офлайн режим - таблица недоступна');
+                document.getElementById('leaderboardContent').innerHTML = '<p style="color: #fff; text-align: center;">🔌 Офлайн режим<br>Таблица лидеров недоступна</p>';
+            }
+        }
+        
+        function renderLeaderboard() {
+            const container = document.getElementById('leaderboardContent');
+            if (!leaderboardData.length) {
+                container.innerHTML = '<p style="color: #fff; text-align: center;">Пока никто не играл!<br>Будь первым! 🎮</p>';
+                return;
+            }
+            
+            let html = '';
+            leaderboardData.forEach((player, index) => {
+                const rank = index + 1;
+                const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+                const rowClass = rank <= 3 ? `top${rank}` : '';
+                const isYou = tgUser && player.userId == tgUser.id ? 'you' : '';
+                
+                html += `
+                    <div class="leaderboard-row ${rowClass} ${isYou}">
+                        <div class="rank-number ${rankClass}">${rank}</div>
+                        <div class="player-avatar">${player.firstName?.[0] || '👤'}</div>
+                        <div class="player-info">
+                            <div class="player-name">${player.displayName} ${isYou ? '(ты)' : ''}</div>
+                        </div>
+                        <div class="player-score">${player.score} 🍄${player.mushrooms || 0}</div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function showLeaderboard() {
+            document.getElementById('leaderboardModal').classList.remove('hidden');
+            loadLeaderboard();
+        }
+        
+        function hideLeaderboard() {
+            document.getElementById('leaderboardModal').classList.add('hidden');
+        }
+        
+        async function submitScore(score, mushrooms) {
+            if (!tgUser) return;
+            
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 сек таймаут
+                
+                const response = await fetch('/api/score', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        userId: tgUser.id,
+                        username: tgUser.username,
+                        firstName: tgUser.first_name,
+                        lastName: tgUser.last_name,
+                        score: score,
+                        mushrooms: mushrooms,
+                        timestamp: Date.now()
+                    })
+                });
+                
+                clearTimeout(timeoutId);
+                
+                const data = await response.json();
+                if (data.rank) {
+                    currentUserRank = data.rank;
+                }
+            } catch (e) {
+                console.log('Не удалось сохранить рекорд');
+            }
+        }
+        
+        function shareResult() {
+            if (tg) {
+                const text = `🎮 Я набрал ${score} очков в Flappy Semen!\n🍄 Мухоморов: ${mushrooms}\n🏆 Место: #${currentUserRank || '?'}\n\nСможешь больше? 👇`;
+                tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`);
+            } else {
+                alert('Поделиться можно только из Telegram!');
+            }
+        }
+        
+        function inviteFriend() {
+            if (tg) {
+                tg.openTelegramLink('https://t.me/share/url?url=https://t.me/flappysemen_bot&text=🎮 Попробуй побить мой рекорд в Flappy Semen!');
+            } else {
+                alert('Приглашать друзей можно только из Telegram!');
+            }
+        }
+        
+        // ============ AUDIO SYSTEM ============
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext());
+        
+        // Звук прыжка (восходящий тон)
+        function playJumpSound() {
+            if (!soundEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+            
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+        
+        // Звук долгого полёта (писк)
+        function playFlySound() {
+            if (!soundEnabled) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.05);
+        }
+        
+        // Звук сбора мухомора (победный аккорд)
+        function collectMushroomSound() {
+            if (!soundEnabled) return;
+            // Основной тон
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+            osc1.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.05); // E5
+            osc1.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.1); // G5
+            
+            gain1.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            
+            osc1.start(audioCtx.currentTime);
+            osc1.stop(audioCtx.currentTime + 0.3);
+            
+            // Эффект "блеска"
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(1046.5, audioCtx.currentTime);
+            
+            gain2.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            osc2.start(audioCtx.currentTime);
+            osc2.stop(audioCtx.currentTime + 0.2);
+        }
+        
+        // Звук удара (Game Over)
+        function playCrashSound() {
+            if (!soundEnabled) return;
+            // Низкий гул
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.3);
+            
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.3);
+            
+            // Шум для удара
+            const bufferSize = audioCtx.sampleRate * 0.2;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const noiseGain = audioCtx.createGain();
+            noise.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            
+            noiseGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            noise.start(audioCtx.currentTime);
+        }
+        
+        // Трип-звук (при сборе много мухоморов)
+        function playTripSound() {
+            if (!soundEnabled) return;
+            const notes = [261.63, 329.63, 392.00, 523.25, 659.25]; // Аккорд C
+            
+            notes.forEach((note, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+                osc.frequency.setValueAtTime(note, audioCtx.currentTime);
+                
+                // Детюн для безумия
+                osc.frequency.linearRampToValueAtTime(note * 1.5, audioCtx.currentTime + 0.5);
+                
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + 0.5);
+            });
+        }
+        
+        // Голосовые фразы - Silero TTS WAV файлы (шаманские нарко-фразы)
+        const voiceSounds = {
+            'Ой, мухоморчик!': new Audio('/sounds/1_oy.wav'),
+            'Жесть, братан!': new Audio('/sounds/2_zhest.wav'),
+            'Поехало!': new Audio('/sounds/3_poexalo.wav'),
+            'Шаманю, бля!': new Audio('/sounds/4_shamanu.wav'),
+            'В астрал лечу!': new Audio('/sounds/5_astral.wav'),
+            'Бабка Агафья завидует!': new Audio('/sounds/6_babka.wav'),
+            'Космос близко!': new Audio('/sounds/7_kosmos.wav'),
+            'Грибной джунгли!': new Audio('/sounds/8_dzhungli.wav'),
+            'Красная шапочка!': new Audio('/sounds/9_shapka.wav'),
+            'Аманита-пати!': new Audio('/sounds/10_pati.wav'),
+            'Лесной дух одобряет!': new Audio('/sounds/11_duh.wav'),
+            'Всё по кайфу, шаман!': new Audio('/sounds/win1.wav'),
+            'Духи леса тобой гордятся!': new Audio('/sounds/win2.wav'),
+            'Мухоморный бог!': new Audio('/sounds/win3.wav'),
+            'Полный пи, друг!': new Audio('/sounds/win4.wav'),
+            'Астрал покорён!': new Audio('/sounds/win5.wav'),
+            'Легенда лесная!': new Audio('/sounds/win6.wav')
+        };
+        
+        function speakPhrase(phrase) {
+            if (!soundEnabled) return;
+            
+            const sound = voiceSounds[phrase];
+            if (sound) {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.log('Audio play failed:', e));
+            }
+            
+            // Haptic feedback в Telegram
+            if (tg?.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('light');
+            }
+        }
+        
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggle');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            btn.classList.toggle('muted', !soundEnabled);
+        }
+        
+        const phrases = [
+            'Ой, мухоморчик!',
+            'Жесть, братан!',
+            'Поехало!',
+            'Шаманю, бля!',
+            'В астрал лечу!',
+            'Бабка Агафья завидует!',
+            'Космос близко!',
+            'Грибной джунгли!',
+            'Красная шапочка!',
+            'Аманита-пати!',
+            'Лесной дух одобряет!'
+        ];
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const tripCanvas = document.getElementById('tripOverlay');
+        const tripCtx = tripCanvas.getContext('2d');
+
+        // Игровые переменные
+        let gameRunning = false;
+        let score = 0;
+        let mushrooms = 0;
+        let tripLevel = 0;
+        let tripPoints = 0; // Очки трипа (0-100), медленно уменьшаются
+        const MAX_TRIP_POINTS = 100;
+        let lastMushroomTime = 0;
+        let frames = 0;
+        
+        // Delta time для фиксированной скорости на всех устройствах
+        let lastTime = 0;
+        let currentDelta = 1;
+        const TARGET_FPS = 90; // Ориентируемся на 90Hz телефоны
+        const TARGET_DELTA = 1000 / TARGET_FPS; // 11.11ms
+        
+        // Постепенное усложнение (базовая скорость для 90Hz)
+        let gameSpeed = 3.5;
+        let pipeGap = 200;
+        let difficultyLevel = 1;
+        let soundEnabled = true;
+        let highScore = parseInt(localStorage.getItem('flappySemenHighScore') || '0');
+        let gameMode = 'endless'; // 'endless' или 'marathon' (1024 для победы)
+
+        // Семен (игрок)
+        const semen = {
+            x: 150,
+            y: canvas.height / 2,
+            width: 40,
+            height: 50,
+            velocity: 0,
+            gravity: 0.2,
+            jump: -5,
+            rotation: 0,
+            eyeOffset: 0,
+            // Hitbox меньше визуального размера для "прощения"
+            hitboxPadding: 8 // Уменьшаем коллизию на 8px с каждой стороны
+        };
+
+        let pipes = [];
+        let amanitas = [];
+        let particles = [];
+        let bgElements = [];
+        let shownFirstHint = false;
+
+        const tripColors = ['#ff00ff', '#00ffff', '#ffff00', '#ff4444', '#44ff44', '#4444ff'];
+
+        // Звёзды для фона
+        for (let i = 0; i < 50; i++) {
+            bgElements.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 3,
+                speed: Math.random() * 0.5 + 0.1
+            });
+        }
+
+        // Управление
+        let isPressed = false;
+        let pressStartTime = 0;
+        let longPressThreshold = 150; // мс для отличия тапа от долгого нажатия
+        let touchInterval = null;
+
+        function startFlying() {
+            isPressed = true;
+            if (gameRunning) {
+                hideHint();
+                // При долгом нажатии - постоянный подъём
+                if (!touchInterval) {
+                    playFlySound();
+                    touchInterval = setInterval(() => {
+                        if (isPressed && gameRunning) {
+                            semen.velocity = semen.jump * 0.7;
+                            if (frames % 10 === 0) playFlySound(); // Звук каждые 10 кадров
+                        }
+                    }, 50);
+                }
+            }
+        }
+
+        function stopFlying() {
+            isPressed = false;
+            if (touchInterval) {
+                clearInterval(touchInterval);
+                touchInterval = null;
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameRunning && !isPressed) {
+                    jump();
+                    hideHint();
+                }
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                stopFlying();
+            }
+        });
+
+        // Мышь
+        canvas.addEventListener('mousedown', (e) => {
+            pressStartTime = Date.now();
+            if (gameRunning) {
+                startFlying();
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            const pressDuration = Date.now() - pressStartTime;
+            if (pressDuration < longPressThreshold && gameRunning) {
+                // Короткий клик - обычный прыжок
+                jump();
+            }
+            stopFlying();
+        });
+
+        canvas.addEventListener('mouseleave', stopFlying);
+
+        // Тач (мобильные)
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            pressStartTime = Date.now();
+            if (gameRunning) {
+                startFlying();
+            }
+        }, {passive: false});
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            const pressDuration = Date.now() - pressStartTime;
+            if (pressDuration < longPressThreshold && gameRunning) {
+                // Короткий тап - обычный прыжок
+                jump();
+            }
+            stopFlying();
+        }, {passive: false});
+
+        canvas.addEventListener('touchcancel', (e) => {
+            e.preventDefault();
+            stopFlying();
+        });
+
+        let audioUnlocked = false;
+        
+        function unlockAudio() {
+            if (audioUnlocked) return;
+            
+            // Разблокируем WebAudio контекст
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            
+            // Разблокируем один звук для разблокировки аудио в мобильных браузерах
+            const unlockSound = Object.values(voiceSounds)[0];
+            if (unlockSound) {
+                unlockSound.volume = 0;
+                unlockSound.play().then(() => {
+                    unlockSound.pause();
+                    unlockSound.currentTime = 0;
+                    unlockSound.volume = 1;
+                }).catch(() => {});
+            }
+            audioUnlocked = true;
+            console.log('Audio unlocked');
+        }
+        
+        function jump() {
+            unlockAudio(); // Разблокируем аудио при первом прыжке
+            semen.velocity = semen.jump;
+            createParticles(semen.x + semen.width/2, semen.y + semen.height/2, 3, '#fff');
+            playJumpSound();
+        }
+
+        function hideHint() {
+            document.getElementById('hintOverlay').classList.add('hidden');
+        }
+
+        function createParticles(x, y, count, color) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    life: 30,
+                    color: color,
+                    size: Math.random() * 4 + 2
+                });
+            }
+        }
+
+        function updateDifficulty() {
+            // Постепенное усложнение по очкам (скорость для 90Hz)
+            if (score < 5) {
+                difficultyLevel = 1;
+                gameSpeed = 3.5;
+                pipeGap = 200;
+                document.getElementById('levelDisplay').textContent = 'Уровень: Лёгкий ✨';
+                document.getElementById('levelDisplay').style.color = '#44ff44';
+            } else if (score < 15) {
+                difficultyLevel = 2;
+                gameSpeed = 4.2;
+                pipeGap = 170;
+                document.getElementById('levelDisplay').textContent = 'Уровень: Средний ⚡';
+                document.getElementById('levelDisplay').style.color = '#ffff00';
+            } else if (score < 20) {
+                difficultyLevel = 3;
+                gameSpeed = 5;
+                pipeGap = 150;
+                document.getElementById('levelDisplay').textContent = 'Уровень: Сложный 🔥';
+                document.getElementById('levelDisplay').style.color = '#ff4444';
+            } else {
+                // После 20 очков - плавное увеличение скорости
+                difficultyLevel = 4;
+                // Базовая скорость 5.2 + 0.12 за каждое очко после 20 + бонус за мухоморы
+                const extraSpeed = (score - 20) * 0.12;
+                gameSpeed = 5.2 + extraSpeed + (tripLevel * 0.2);
+                // Плавное сужение труб: минимум 110
+                pipeGap = Math.max(110, 150 - (score - 20) * 1.5 - tripLevel * 2);
+                document.getElementById('levelDisplay').textContent = `Уровень: БЕЗУМИЕ! 💀 +${(extraSpeed).toFixed(1)}`;
+                document.getElementById('levelDisplay').style.color = '#ff00ff';
+            }
+        }
+
+        function drawSemen() {
+            ctx.save();
+            ctx.translate(semen.x + semen.width/2, semen.y + semen.height/2);
+            
+            semen.rotation = Math.min(Math.PI / 4, Math.max(-Math.PI / 4, semen.velocity * 0.1));
+            ctx.rotate(semen.rotation);
+
+            let scale = 1;
+            if (tripLevel > 0) {
+                scale = 1 + Math.sin(frames * 0.1) * (tripLevel * 0.02);
+            }
+            ctx.scale(scale, scale);
+
+            // Тело
+            ctx.fillStyle = '#4169E1';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 20, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Голова
+            ctx.fillStyle = '#fdbcb4';
+            ctx.beginPath();
+            ctx.arc(0, -15, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Глаза
+            let eyeShift = Math.sin(frames * 0.2) * tripLevel * 0.5;
+            
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(-6 + eyeShift, -18, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(-6 + eyeShift, -18, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(6 - eyeShift, -18, 5 + tripLevel * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(6 - eyeShift, -18, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Рот
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, -12, 8, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+
+            // Ноги
+            ctx.fillStyle = '#333';
+            ctx.fillRect(-12, 15, 8, 15);
+            ctx.fillRect(4, 15, 8, 15);
+
+            // Крылья
+            ctx.fillStyle = '#6495ED';
+            ctx.beginPath();
+            ctx.ellipse(-18, 0, 12, 8, Math.sin(frames * 0.3) * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(18, 0, 12, 8, -Math.sin(frames * 0.3) * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawPipe(pipe) {
+            const gradient = ctx.createLinearGradient(pipe.x, 0, pipe.x + pipe.width, 0);
+            gradient.addColorStop(0, '#228B22');
+            gradient.addColorStop(0.5, '#32CD32');
+            gradient.addColorStop(1, '#228B22');
+
+            ctx.fillStyle = gradient;
+            
+            // Верхняя труба
+            ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+            ctx.fillStyle = '#1a6b1a';
+            ctx.fillRect(pipe.x - 5, pipe.top - 30, pipe.width + 10, 30);
+
+            // Нижняя труба
+            ctx.fillStyle = gradient;
+            ctx.fillRect(pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+            ctx.fillStyle = '#1a6b1a';
+            ctx.fillRect(pipe.x - 5, canvas.height - pipe.bottom, pipe.width + 10, 30);
+
+            // Эффекты трипа
+            if (tripLevel > 3) {
+                ctx.strokeStyle = tripColors[Math.floor(frames / 10) % tripColors.length];
+                ctx.lineWidth = 3;
+                ctx.strokeRect(pipe.x, 0, pipe.width, pipe.top);
+                ctx.strokeRect(pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+            }
+        }
+
+        function drawAmanita(amanita) {
+            ctx.save();
+            
+            let glow = 0;
+            let scale = 1;
+            if (tripLevel > 0) {
+                glow = tripLevel * 5;
+                scale = 1 + Math.sin(frames * 0.2 + amanita.x) * 0.1;
+            }
+            
+            ctx.translate(amanita.x + amanita.width/2, amanita.y + amanita.height/2);
+            ctx.scale(scale, scale);
+
+            if (glow > 0) {
+                ctx.shadowColor = '#ff0000';
+                ctx.shadowBlur = glow;
+            }
+
+            ctx.fillStyle = '#ff0000';
+            ctx.beginPath();
+            ctx.arc(0, -5, 15, Math.PI, 0);
+            ctx.lineTo(15, 0);
+            ctx.lineTo(-15, 0);
+            ctx.fill();
+
+            ctx.fillStyle = 'white';
+            ctx.shadowBlur = 0;
+            const spots = [[-8, -12], [5, -15], [0, -8], [10, -8], [-5, -18]];
+            spots.forEach(spot => {
+                ctx.beginPath();
+                ctx.arc(spot[0], spot[1], 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.fillStyle = '#f5f5dc';
+            ctx.fillRect(-5, 0, 10, 15);
+
+            ctx.restore();
+        }
+
+        function drawArrow(x, y) {
+            // Рисуем стрелку "показывающую" куда лететь
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = 'rgba(255, 255, 0, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(0, -20);
+            ctx.lineTo(15, 0);
+            ctx.lineTo(5, 0);
+            ctx.lineTo(5, 20);
+            ctx.lineTo(-5, 20);
+            ctx.lineTo(-5, 0);
+            ctx.lineTo(-15, 0);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Текст
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('СЮДА!', 0, 35);
+            
+            ctx.restore();
+        }
+
+        function drawBackground() {
+            let hue = 200;
+            if (tripLevel > 0) {
+                hue = 200 + Math.sin(frames * 0.01) * tripLevel * 10;
+            }
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, `hsl(${hue}, 70%, 50%)`);
+            gradient.addColorStop(1, `hsl(${hue + 20}, 70%, 80%)`);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            bgElements.forEach((el, i) => {
+                if (i % 2 === 0) {
+                    let speed = el.speed * (1 + tripLevel * 0.2);
+                    el.x -= speed;
+                    if (el.x < -50) el.x = canvas.width + 50;
+                    
+                    ctx.beginPath();
+                    ctx.arc(el.x, el.y, el.size * 10, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 50);
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(0, canvas.height - 50, canvas.width, 10);
+        }
+
+        function drawParticles() {
+            particles.forEach((p, i) => {
+                p.x += p.vx * currentDelta;
+                p.y += p.vy * currentDelta;
+                p.life--;
+                p.size *= 0.95;
+
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+
+                if (p.life <= 0) particles.splice(i, 1);
+            });
+        }
+
+        function drawTripEffects() {
+            tripCtx.clearRect(0, 0, tripCanvas.width, tripCanvas.height);
+
+            if (tripLevel === 0) return;
+
+            const intensity = tripLevel / 10;
+            tripCanvas.style.opacity = intensity;
+
+            tripCtx.strokeStyle = tripColors[Math.floor(frames / 5) % tripColors.length];
+            tripCtx.lineWidth = 2;
+            tripCtx.globalAlpha = 0.3;
+
+            for (let i = 0; i < 5; i++) {
+                tripCtx.beginPath();
+                for (let x = 0; x < canvas.width; x += 10) {
+                    const y = canvas.height/2 + 
+                              Math.sin((x + frames * 5 + i * 100) * 0.01 * (1 + intensity)) * 
+                              (50 * intensity);
+                    if (x === 0) tripCtx.moveTo(x, y);
+                    else tripCtx.lineTo(x, y);
+                }
+                tripCtx.stroke();
+            }
+
+            tripCtx.globalAlpha = 0.2;
+            for (let i = 0; i < 3; i++) {
+                const radius = ((frames * 2 + i * 100) % 400) * intensity;
+                tripCtx.strokeStyle = tripColors[(Math.floor(frames / 10) + i) % tripColors.length];
+                tripCtx.beginPath();
+                tripCtx.arc(canvas.width/2, canvas.height/2, radius, 0, Math.PI * 2);
+                tripCtx.stroke();
+            }
+
+            if (tripLevel > 5) {
+                tripCtx.globalAlpha = 0.15;
+                tripCtx.strokeStyle = tripColors[Math.floor(frames / 3) % tripColors.length];
+                tripCtx.lineWidth = 3;
+                tripCtx.beginPath();
+                for (let i = 0; i < 200; i++) {
+                    const angle = i * 0.1 + frames * 0.05;
+                    const r = i * 2 * intensity;
+                    const x = canvas.width/2 + Math.cos(angle) * r;
+                    const y = canvas.height/2 + Math.sin(angle) * r;
+                    if (i === 0) tripCtx.moveTo(x, y);
+                    else tripCtx.lineTo(x, y);
+                }
+                tripCtx.stroke();
+            }
+
+            if (tripLevel > 8) {
+                tripCtx.globalAlpha = 0.1;
+                tripCtx.save();
+                tripCtx.translate(canvas.width/2, canvas.height/2);
+                tripCtx.rotate(frames * 0.02);
+                
+                for (let i = 0; i < 8; i++) {
+                    tripCtx.rotate(Math.PI / 4);
+                    tripCtx.fillStyle = tripColors[i % tripColors.length];
+                    tripCtx.beginPath();
+                    tripCtx.moveTo(0, 0);
+                    tripCtx.lineTo(100, -50);
+                    tripCtx.lineTo(150, 0);
+                    tripCtx.lineTo(100, 50);
+                    tripCtx.fill();
+                }
+                tripCtx.restore();
+            }
+            
+            // Эффект "плавающих" мандал (уровень 3+)
+            if (tripLevel > 3) {
+                tripCtx.globalAlpha = 0.15 * intensity;
+                const time = frames * 0.02;
+                for (let i = 0; i < 3; i++) {
+                    const x = canvas.width/2 + Math.sin(time + i * 2) * 200 * intensity;
+                    const y = canvas.height/2 + Math.cos(time + i * 2) * 150 * intensity;
+                    const size = 50 + Math.sin(time * 2 + i) * 20;
+                    
+                    tripCtx.save();
+                    tripCtx.translate(x, y);
+                    tripCtx.rotate(time * (i + 1) * 0.5);
+                    
+                    for (let j = 0; j < 6; j++) {
+                        tripCtx.rotate(Math.PI / 3);
+                        tripCtx.fillStyle = tripColors[(i + j) % tripColors.length];
+                        tripCtx.globalAlpha = 0.2 * intensity;
+                        tripCtx.beginPath();
+                        tripCtx.arc(size, 0, 15, 0, Math.PI * 2);
+                        tripCtx.fill();
+                    }
+                    tripCtx.restore();
+                }
+            }
+            
+            // Эффект дрожания/сдвига цветов (уровень 4+)
+            if (tripLevel > 4) {
+                tripCtx.globalAlpha = 0.1 * intensity;
+                tripCtx.fillStyle = tripColors[Math.floor(frames / 2) % tripColors.length];
+                const offsetX = Math.sin(frames * 0.5) * 10 * intensity;
+                const offsetY = Math.cos(frames * 0.3) * 10 * intensity;
+                tripCtx.fillRect(offsetX, offsetY, canvas.width, 50);
+                tripCtx.fillRect(offsetX, canvas.height - 50 + offsetY, canvas.width, 50);
+            }
+            
+            // Эффект "вспышек" (уровень 6+)
+            if (tripLevel > 6 && Math.random() < 0.1 * intensity) {
+                tripCtx.globalAlpha = 0.3 * intensity;
+                tripCtx.fillStyle = '#ffffff';
+                const flashX = Math.random() * canvas.width;
+                const flashY = Math.random() * canvas.height;
+                const flashSize = 50 + Math.random() * 100;
+                tripCtx.beginPath();
+                tripCtx.arc(flashX, flashY, flashSize, 0, Math.PI * 2);
+                tripCtx.fill();
+            }
+            
+            // Эффект "следов" за движением (уровень 7+)
+            if (tripLevel > 7) {
+                tripCtx.globalAlpha = 0.08 * intensity;
+                for (let i = 0; i < 5; i++) {
+                    const trailX = canvas.width/2 + Math.sin(frames * 0.1 + i) * (300 - i * 40);
+                    const trailY = canvas.height/2 + Math.cos(frames * 0.08 + i) * (200 - i * 30);
+                    tripCtx.strokeStyle = tripColors[i % tripColors.length];
+                    tripCtx.lineWidth = 20 - i * 3;
+                    tripCtx.beginPath();
+                    tripCtx.arc(trailX, trailY, 30 + i * 10, 0, Math.PI * 2);
+                    tripCtx.stroke();
+                }
+            }
+            
+            // Эффект решетки/сетки (уровень 9+)
+            if (tripLevel > 9) {
+                tripCtx.globalAlpha = 0.1 * intensity;
+                tripCtx.strokeStyle = tripColors[Math.floor(frames / 4) % tripColors.length];
+                tripCtx.lineWidth = 1;
+                const gridSize = 50;
+                const wave = Math.sin(frames * 0.05) * 20 * intensity;
+                
+                for (let x = 0; x < canvas.width; x += gridSize) {
+                    tripCtx.beginPath();
+                    for (let y = 0; y < canvas.height; y += 10) {
+                        const offset = Math.sin(y * 0.02 + frames * 0.1) * wave;
+                        if (y === 0) tripCtx.moveTo(x + offset, y);
+                        else tripCtx.lineTo(x + offset, y);
+                    }
+                    tripCtx.stroke();
+                }
+            }
+
+            tripCtx.globalAlpha = 1;
+        }
+
+        function updateTripLevel() {
+            // Обновляем уровень трипа на основе очков
+            const oldLevel = tripLevel;
+            tripLevel = Math.floor(tripPoints / 10);
+            
+            // Если уровень повысился - эффект
+            if (tripLevel > oldLevel) {
+                createParticles(canvas.width/2, canvas.height/2, 20, '#ff00ff');
+            }
+        }
+
+        function update(delta = 1) {
+            if (!gameRunning) return;
+
+            frames++;
+
+            // Уменьшение трипа со временем (очень медленно)
+            if (frames % 180 === 0 && tripPoints > 0) { // Каждые ~3 секунды
+                const oldPoints = tripPoints;
+                tripPoints = Math.max(0, tripPoints - 1);
+                if (tripPoints !== oldPoints) {
+                    console.log('Trip decay:', oldPoints, '->', tripPoints);
+                }
+                updateTripLevel();
+                document.getElementById('tripBar').style.width = `${tripPoints}%`;
+            }
+
+            // Обновление Семена с delta time (нормализовано к 60fps)
+            semen.velocity += semen.gravity * delta;
+            semen.y += semen.velocity * delta;
+
+            // Проверка границ (с учётом hitbox)
+            const hitboxBottom = semen.y + semen.height - semen.hitboxPadding;
+            const hitboxTop = semen.y + semen.hitboxPadding;
+            const groundLevel = canvas.height - 50;
+            
+            if (hitboxBottom > groundLevel || hitboxTop < 0) {
+                playCrashSound();
+                gameOver('out_of_bounds');
+                return;
+            }
+
+            // Показать подсказку в начале
+            if (frames === 60 && !shownFirstHint) {
+                document.getElementById('hintOverlay').classList.remove('hidden');
+                shownFirstHint = true;
+            }
+
+            // Обновление сложности
+            updateDifficulty();
+
+            // Создание труб
+            // В начале реже, потом чаще
+            let spawnRate = Math.max(100, 140 - difficultyLevel * 10);
+            if (frames % spawnRate === 0) {
+                const gap = pipeGap;
+                const minTop = 50;
+                const maxTop = canvas.height - gap - 150;
+                const top = Math.random() * (maxTop - minTop) + minTop;
+                
+                pipes.push({
+                    x: canvas.width,
+                    width: 60,
+                    top: top,
+                    bottom: canvas.height - top - gap - 50,
+                    passed: false
+                });
+
+                // Шанс мухомора (выше на сложных уровнях)
+                let mushroomChance = 0.3 + (difficultyLevel * 0.1);
+                if (Math.random() < mushroomChance) {
+                    amanitas.push({
+                        x: canvas.width + 30,
+                        y: top + gap / 2 - 15,
+                        width: 30,
+                        height: 30,
+                        collected: false
+                    });
+                }
+            }
+
+            // Обновление труб
+            pipes.forEach((pipe, i) => {
+                pipe.x -= gameSpeed * delta;
+
+                // Проверка столкновения с уменьшенным hitbox'ом
+                const hitbox = {
+                    x: semen.x + semen.hitboxPadding,
+                    y: semen.y + semen.hitboxPadding,
+                    width: semen.width - semen.hitboxPadding * 2,
+                    height: semen.height - semen.hitboxPadding * 2
+                };
+                
+                // Верхняя труба - проверяем что hitbox пересекает верхнюю трубу
+                const hitTopPipe = hitbox.y < pipe.top && 
+                                   hitbox.x + hitbox.width > pipe.x && 
+                                   hitbox.x < pipe.x + pipe.width;
+                
+                // Нижняя труба - верх трубы находится на canvas.height - pipe.bottom
+                const pipeTopY = canvas.height - pipe.bottom; // Координата Y верха нижней трубы
+                const hitBottomPipe = hitbox.y + hitbox.height > pipeTopY && // низ hitbox ниже верха трубы
+                                      hitbox.y < canvas.height - 50 && // hitbox выше земли
+                                      hitbox.x + hitbox.width > pipe.x && 
+                                      hitbox.x < pipe.x + pipe.width;
+                
+                if (hitTopPipe || hitBottomPipe) {
+                    playCrashSound();
+                    gameOver('pipe_collision');
+                }
+
+                // Начисление очков
+                if (!pipe.passed && pipe.x + pipe.width < semen.x) {
+                    pipe.passed = true;
+                    score++;
+                    document.getElementById('scoreDisplay').textContent = `Очки: ${score}`;
+                    
+                    // Проверка победы на 1024
+                    if (score === 1024) {
+                        winGame();
+                    }
+                    
+                    // Обновление рекорда
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('flappySemenHighScore', highScore);
+                        document.getElementById('highscoreDisplay').textContent = `🏆 Рекорд: ${highScore}`;
+                    }
+                }
+
+                if (pipe.x + pipe.width < 0) pipes.splice(i, 1);
+            });
+
+            // Обновление мухоморов
+            amanitas.forEach((amanita, i) => {
+                amanita.x -= gameSpeed * delta;
+
+                // Проверка сбора мухомора (с полным размером для легкости)
+                if (!amanita.collected &&
+                    semen.x < amanita.x + amanita.width + 10 &&
+                    semen.x + semen.width > amanita.x - 10 &&
+                    semen.y < amanita.y + amanita.height + 10 &&
+                    semen.y + semen.height > amanita.y - 10) {
+                    
+                    amanita.collected = true;
+                    mushrooms++;
+                    lastMushroomTime = Date.now();
+                    
+                    // Добавляем очки трипа (30 мухоморов = максимум)
+                    const oldPoints = tripPoints;
+                    tripPoints = Math.min(MAX_TRIP_POINTS, tripPoints + 3.33);
+                    console.log('Mushroom collected! Trip:', oldPoints, '->', tripPoints, 'Level:', tripLevel);
+                    
+                    createParticles(amanita.x + 15, amanita.y + 15, 10, '#ff0000');
+                    createParticles(amanita.x + 15, amanita.y + 15, 5, '#ffffff');
+                    
+                    // Звук сбора + случайная фраза
+                    collectMushroomSound();
+                    if (tripLevel > 2 && Math.random() > 0.5) {
+                        playTripSound();
+                    }
+                    // 20% шанс произнести фразу при сборе гриба
+                    if (Math.random() < 0.20) {
+                        speakPhrase(phrases[Math.floor(Math.random() * phrases.length)]);
+                        // Haptic feedback в Telegram
+                        if (tg?.HapticFeedback) {
+                            tg.HapticFeedback.notificationOccurred('success');
+                        }
+                    }
+
+                    document.getElementById('mushroomCount').textContent = mushrooms;
+                    document.getElementById('tripBar').style.width = `${tripPoints}%`;
+
+                    amanitas.splice(i, 1);
+                }
+
+                if (amanita.x + amanita.width < 0) amanitas.splice(i, 1);
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawBackground();
+            
+            // Рисуем стрелку к первой трубе для помощи новичкам
+            if (score === 0 && pipes.length > 0 && frames < 200) {
+                const firstPipe = pipes[0];
+                if (firstPipe && firstPipe.x > semen.x) {
+                    const gapY = firstPipe.top + (pipeGap / 2);
+                    drawArrow(firstPipe.x - 50, gapY);
+                }
+            }
+            
+            pipes.forEach(drawPipe);
+            amanitas.forEach(drawAmanita);
+            drawSemen();
+            drawParticles();
+            drawTripEffects();
+
+            // CSS-эффекты трипа
+            if (tripLevel === 0) {
+                canvas.style.filter = 'none';
+                canvas.style.transform = 'none';
+            } else if (tripLevel < 4) {
+                // Лёгкое искажение цвета
+                canvas.style.filter = `hue-rotate(${Math.sin(frames * 0.05) * tripLevel * 5}deg) saturate(${1 + tripLevel * 0.1})`;
+                canvas.style.transform = 'none';
+            } else if (tripLevel < 7) {
+                // Среднее искажение с лёгким дрожанием
+                const shake = tripLevel > 5 ? Math.sin(frames * 0.8) * 2 : 0;
+                canvas.style.filter = `hue-rotate(${Math.sin(frames * 0.08) * tripLevel * 8}deg) saturate(${1 + tripLevel * 0.15}) contrast(${1 + tripLevel * 0.05})`;
+                canvas.style.transform = `translateX(${shake}px)`;
+            } else {
+                // Сильное искажение с дрожанием и размытием
+                const shakeX = Math.sin(frames * 1.2) * 3 * (tripLevel / 10);
+                const shakeY = Math.cos(frames * 0.9) * 3 * (tripLevel / 10);
+                const hue = Math.sin(frames * 0.1) * tripLevel * 12;
+                const blur = tripLevel > 8 ? (tripLevel - 8) * 0.5 : 0;
+                canvas.style.filter = `hue-rotate(${hue}deg) saturate(${1 + tripLevel * 0.2}) contrast(${1.1 + tripLevel * 0.08}) blur(${blur}px)`;
+                canvas.style.transform = `translate(${shakeX}px, ${shakeY}px) scale(${1 + Math.sin(frames * 0.05) * 0.02 * tripLevel})`;
+            }
+        }
+
+        function gameLoop(currentTime = 0) {
+            // Вычисляем delta time (в миллисекундах)
+            const deltaTime = lastTime ? currentTime - lastTime : TARGET_DELTA;
+            lastTime = currentTime;
+            
+            // Нормализуем к 60fps (чтобы на 144Hz мониторах скорость была такой же)
+            currentDelta = deltaTime / TARGET_DELTA;
+            
+            update(currentDelta);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function showTutorial() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('tutorialScreen').classList.remove('hidden');
+        }
+
+        function startGame() {
+            unlockAudio(); // Разблокируем аудио при старте
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('tutorialScreen').classList.add('hidden');
+            document.getElementById('scoreDisplay').classList.remove('hidden');
+            document.getElementById('levelDisplay').classList.remove('hidden');
+            document.getElementById('mushroomCounter').classList.remove('hidden');
+            document.getElementById('tripMeter').classList.remove('hidden');
+            document.getElementById('soundToggle').classList.remove('hidden');
+            document.getElementById('highscoreDisplay').classList.remove('hidden');
+            document.getElementById('highscoreDisplay').textContent = `🏆 Рекорд: ${highScore}`;
+            document.getElementById('leaderboardBtn').classList.remove('hidden');
+            
+            // Сбрасываем время для корректного delta
+            lastTime = 0;
+            
+            // Полный сброс трипа
+            tripPoints = 0;
+            tripLevel = 0;
+            document.getElementById('tripBar').style.width = '0%';
+            
+            gameRunning = true;
+            resetGame();
+        }
+
+        function resetGame() {
+            score = 0;
+            mushrooms = 0;
+            tripLevel = 0;
+            tripPoints = 0;
+            lastMushroomTime = 0;
+            frames = 0;
+            gameSpeed = 3.5;
+            pipeGap = 200;
+            difficultyLevel = 1;
+            pipes = [];
+            amanitas = [];
+            particles = [];
+            semen.y = canvas.height / 2;
+            semen.velocity = 0;
+            shownFirstHint = false;
+            
+            document.getElementById('scoreDisplay').textContent = 'Очки: 0';
+            document.getElementById('mushroomCount').textContent = '0';
+            document.getElementById('tripBar').style.width = '0%';
+            document.getElementById('levelDisplay').textContent = 'Уровень: Лёгкий ✨';
+            document.getElementById('levelDisplay').style.color = '#44ff44';
+            document.getElementById('highscoreDisplay').textContent = `🏆 Рекорд: ${highScore}`;
+            document.getElementById('hintOverlay').classList.add('hidden');
+            canvas.style.filter = 'none';
+            tripCanvas.style.opacity = 0;
+            gameMode = 'endless';
+        }
+
+        function gameOver(reason = 'unknown') {
+            // Защита от повторного вызова
+            if (!gameRunning) {
+                console.log('gameOver ignored - game not running');
+                return;
+            }
+            
+            console.log('GAME OVER! Reason:', reason, 'Score:', score, 'Y:', semen.y, 'Pipes:', pipes.length);
+            gameRunning = false;
+            
+            // Отправляем рекорд на сервер и обновляем таблицу
+            try {
+                submitScore(score, mushrooms).then(() => {
+                    loadLeaderboard(); // Обновляем таблицу после сохранения
+                });
+            } catch(e) {}
+            
+            // Показываем экран Game Over
+            console.log('Game Over! Showing screen...');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+            
+            
+            document.getElementById('finalScore').textContent = score;
+            const finalHighScore = document.getElementById('finalHighScore');
+            if (finalHighScore) finalHighScore.textContent = highScore;
+            document.getElementById('finalMushrooms').textContent = mushrooms;
+            
+            const statuses = [
+                '😇 Трезвый как стёклышко',
+                '😏 Лёгкое покалывание',
+                '😄 Начинает веселить',
+                '🤔 Стены шепчут секреты',
+                '🌈 Цвета сочнее реальности',
+                '🐱 Коты советуют лететь',
+                '🪐 Вселенная зовёт на чай',
+                '👽 Единение с космосом',
+                '🔥 Боги приняли в друзья',
+                '✨ Просветление близко',
+                '🍄 ТЫ - МУХОМОРНЫЙ БОГ'
+            ];
+            document.getElementById('tripStatus').textContent = statuses[tripLevel] || 'За гранью';
+            
+            const badges = ['easy', 'medium', 'hard', 'insane'];
+            const badgeTexts = ['Лёгкий', 'Средний', 'Сложный', 'БЕЗУМИЕ'];
+            const badgeIndex = Math.min(3, difficultyLevel - 1);
+            const badge = document.getElementById('finalDifficulty');
+            badge.className = 'difficulty-badge ' + badges[badgeIndex];
+            badge.textContent = badgeTexts[badgeIndex];
+        }
+        
+        function winGame() {
+            gameRunning = false;
+            
+            // Отправляем рекорд (не блокируя)
+            try {
+                submitScore(score, mushrooms);
+            } catch(e) {}
+            
+            // Сохраняем время начала для отображения
+            const minutes = Math.floor(frames / 3600);
+            const seconds = Math.floor((frames % 3600) / 60);
+            
+            document.getElementById('winMushrooms').textContent = `Мухоморов съедено: ${mushrooms}`;
+            document.getElementById('winTime').textContent = `Время: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Супер-звук победы
+            if (soundEnabled) {
+                // Аккорд торжества
+                const victoryNotes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C-E-G-C-E
+                victoryNotes.forEach((note, i) => {
+                    setTimeout(() => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(note, audioCtx.currentTime);
+                        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                        osc.start(audioCtx.currentTime);
+                        osc.stop(audioCtx.currentTime + 0.5);
+                    }, i * 100);
+                });
+                
+                const winPhrases = [
+                    'Всё по кайфу, шаман!',
+                    'Духи леса тобой гордятся!',
+                    'Мухоморный бог!',
+                    'Полный пи, друг!',
+                    'Астрал покорён!',
+                    'Легенда лесная!'
+                ];
+                speakPhrase(winPhrases[Math.floor(Math.random() * winPhrases.length)]);
+            }
+            
+            document.getElementById('winScreen').classList.remove('hidden');
+        }
+        
+        function continueEndless() {
+            document.getElementById('winScreen').classList.add('hidden');
+            gameRunning = true;
+            gameMode = 'endless';
+            // Игра продолжается дальше!
+        }
+
+        function restartGame() {
+            console.log('=== RESTART GAME ===');
+            
+            // Скрываем экраны
+            const gameOverScreen = document.getElementById('gameOverScreen');
+            const winScreen = document.getElementById('winScreen');
+            if (gameOverScreen) gameOverScreen.classList.add('hidden');
+            if (winScreen) winScreen.classList.add('hidden');
+            
+            // СТОП игра полностью
+            gameRunning = false;
+            
+            // Сбрасываем время для корректного delta
+            lastTime = 0;
+            
+            // Ждём один кадр чтобы остановить update
+            requestAnimationFrame(() => {
+                // Полный сброс ВСЕХ переменных
+                score = 0;
+                mushrooms = 0;
+                tripLevel = 0;
+                tripPoints = 0;
+                lastMushroomTime = 0;
+                frames = -60; // Отрицательное значение - задержка перед первыми трубами
+                gameSpeed = 3.5;
+                pipeGap = 200;
+                difficultyLevel = 1;
+                pipes = [];
+                amanitas = [];
+                particles = [];
+                semen.y = canvas.height / 2;
+                semen.velocity = 0;
+                shownFirstHint = false;
+                gameMode = 'endless';
+                
+                // Скрываем стартовый экран
+                document.getElementById('startScreen').classList.add('hidden');
+                document.getElementById('tutorialScreen').classList.add('hidden');
+                
+                // Показываем игровые UI
+                document.getElementById('scoreDisplay').classList.remove('hidden');
+                document.getElementById('levelDisplay').classList.remove('hidden');
+                document.getElementById('mushroomCounter').classList.remove('hidden');
+                document.getElementById('tripMeter').classList.remove('hidden');
+                document.getElementById('soundToggle').classList.remove('hidden');
+                document.getElementById('highscoreDisplay').classList.remove('hidden');
+                document.getElementById('leaderboardBtn').classList.remove('hidden');
+                
+                // Сброс UI
+                document.getElementById('scoreDisplay').textContent = 'Очки: 0';
+                document.getElementById('mushroomCount').textContent = '0';
+                document.getElementById('tripBar').style.width = '0%';
+                document.getElementById('levelDisplay').textContent = 'Уровень: Лёгкий ✨';
+                document.getElementById('levelDisplay').style.color = '#44ff44';
+                document.getElementById('hintOverlay').classList.add('hidden');
+                canvas.style.filter = 'none';
+                tripCanvas.style.opacity = 0;
+                
+                // Очищаем canvas ПОЛНОСТЬЮ
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Перерисовываем начальное состояние
+                drawBackground();
+                drawSemen();
+                
+                // Запускаем игру
+                gameRunning = true;
+                console.log('=== GAME STARTED ===', 'Pipes:', pipes.length, 'Y:', semen.y);
+            });
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
